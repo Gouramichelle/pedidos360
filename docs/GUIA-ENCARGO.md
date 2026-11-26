@@ -426,7 +426,7 @@ El **API Manager** del caso es un API Gateway HTTP de AWS.
 
 | | |
 |---|---|
-| Invoke URL | `https://0b7fhgzl22.execute-api.us-east-1.amazonaws.com` |
+| Invoke URL | `https://xij6uv5gxb.execute-api.us-east-1.amazonaws.com` |
 | Rutas | **12**: 6 con validador JWT + 6 `OPTIONS` sin él |
 | Validador | Emisor del inquilino, dos audiencias |
 

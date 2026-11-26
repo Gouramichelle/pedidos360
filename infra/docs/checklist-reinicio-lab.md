@@ -103,7 +103,7 @@ completo. Si el lab no permite asignarla, seguir con el checklist normal.
 
 - Tenant ID: `2d0922c9-f3ff-4709-b9b7-0c4b54529639`
 - Client ID: `d0120ca1-1d51-493b-9eaa-1121b5b7303a`
-- Invoke URL del Gateway: `https://7x6u8dfoh0.execute-api.us-east-1.amazonaws.com`
+- Invoke URL del Gateway: `https://xij6uv5gxb.execute-api.us-east-1.amazonaws.com`
 - Endpoint de RDS y sus credenciales
 - IPs privada de `ec2-broker`
 

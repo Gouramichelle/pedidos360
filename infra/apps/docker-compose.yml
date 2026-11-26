@@ -74,6 +74,15 @@ services:
 
   frontend:
     build: ../../frontend-pedidos360
+    environment:
+      # El host del Gateway va por entorno, no cableado en nginx.conf: cambia
+      # cada vez que se recrea la API. Lo escribe desplegar.sh en el .env.
+      API_GATEWAY_HOST: ${API_GATEWAY_HOST}
+      # Sin el filtro, envsubst recorre todas las variables del entorno. Hoy
+      # ninguna choca con las de nginx ($uri, $scheme), pero basta que alguien
+      # agregue una llamada asi para romper la configuracion de forma dificil
+      # de rastrear.
+      NGINX_ENVSUBST_FILTER: API_GATEWAY_HOST
     ports:
       # 8085 ya esta abierto en seg-apps (rango 8080-8085), asi no hace falta
       # tocar el security group. Nginx adentro escucha 443 (HTTPS autofirmado,
@@ -107,6 +116,9 @@ services:
       RABBITMQ_ADDRESSES: ${RABBITMQ_ADDRESSES}
       RABBITMQ_USER: ${RABBITMQ_USER:-guest}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      # mqadmin administra las dos plataformas, no solo RabbitMQ: su AdminClient
+      # de Kafka necesita saber a que cluster hablarle.
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS}
       AZURE_ISSUER_URI: ${AZURE_ISSUER_URI}
       AZURE_AUDIENCES: ${AZURE_AUDIENCES}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:4200}

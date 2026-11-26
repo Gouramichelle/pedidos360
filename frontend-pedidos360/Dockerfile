@@ -18,6 +18,8 @@ RUN apk add --no-cache openssl && \
       -keyout /etc/nginx/ssl/selfsigned.key \
       -out /etc/nginx/ssl/selfsigned.crt \
       -subj "/CN=pedidos360"
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# A templates/, no a conf.d/: el entrypoint de la imagen corre envsubst
+# sobre lo que haya aqui y deja el resultado en conf.d/default.conf.
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist/frontend-pedidos360/browser /usr/share/nginx/html
 EXPOSE 443

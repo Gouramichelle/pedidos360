@@ -16,6 +16,12 @@
 # los brokers le entregan al cliente para que vuelva a conectarse, asi que tiene
 # que ser alcanzable desde ec2-apps. La deja desplegar.sh.
 #
+# No tiene valor por defecto a proposito. Lo tenia, y era la IP de una
+# instancia de hace dos sesiones del lab: el cluster levantaba sin quejarse
+# y anunciaba una direccion que ya no existia, asi que el fallo aparecia
+# mucho despues, del lado del cliente, como un timeout sin explicacion.
+# Mejor que compose se niegue a arrancar.
+#
 # Los listeners van separados a proposito:
 #   INTERNAL  entre brokers y para Kafka UI, por el nombre del contenedor
 #   EXTERNAL  para los microservicios, por la IP de la instancia
@@ -92,7 +98,7 @@ services:
       <<: *kafka-env
       KAFKA_BROKER_ID: 1
       KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:29092,EXTERNAL://${KAFKA_ADVERTISED_HOST:-172.31.19.198}:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:29092,EXTERNAL://${KAFKA_ADVERTISED_HOST:?hay que pasar la IP privada del broker, p.ej. KAFKA_ADVERTISED_HOST=172.31.30.168 docker compose up -d}:9092
     volumes: [kafka1-data:/var/lib/kafka/data]
 
   kafka2:
@@ -103,7 +109,7 @@ services:
       <<: *kafka-env
       KAFKA_BROKER_ID: 2
       KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka2:29092,EXTERNAL://${KAFKA_ADVERTISED_HOST:-172.31.19.198}:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka2:29092,EXTERNAL://${KAFKA_ADVERTISED_HOST:?hay que pasar la IP privada del broker, p.ej. KAFKA_ADVERTISED_HOST=172.31.30.168 docker compose up -d}:9093
     volumes: [kafka2-data:/var/lib/kafka/data]
 
   kafka3:
@@ -114,7 +120,7 @@ services:
       <<: *kafka-env
       KAFKA_BROKER_ID: 3
       KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9094
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka3:29092,EXTERNAL://${KAFKA_ADVERTISED_HOST:-172.31.19.198}:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka3:29092,EXTERNAL://${KAFKA_ADVERTISED_HOST:?hay que pasar la IP privada del broker, p.ej. KAFKA_ADVERTISED_HOST=172.31.30.168 docker compose up -d}:9094
     volumes: [kafka3-data:/var/lib/kafka/data]
 
 networks:

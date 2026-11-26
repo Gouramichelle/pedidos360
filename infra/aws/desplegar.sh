@@ -115,14 +115,25 @@ else
   aviso "No pude resolver el endpoint de RDS; se usa el DB_HOST del .env local."
 fi
 
+# Mismo problema que con RDS: el host del Gateway lo asigna AWS y cambia al
+# recrear la API. Nginx lo necesita para el proxy_pass, y como resuelve el
+# upstream al arrancar, un host que ya no existe lo deja en bucle de reinicio.
+GATEWAY_HOST="$(aws apigatewayv2 get-apis --region "$REGION" \
+  --query "Items[?Name=='${NOMBRE_API:-pedidos360-api}'].ApiEndpoint | [0]" \
+  --output text 2>/dev/null | sed -e 's#^https://##' -e 's#/$##' | grep -v '^None$' || true)"
+[ -n "$GATEWAY_HOST" ] \
+  || fatal "No pude resolver el host del API Gateway. Corre crear-gateway.sh primero."
+ok "API Gateway: $GATEWAY_HOST"
+
 TMP_ENV="$(mktemp)"
-grep -vE '^(RABBITMQ_ADDRESSES|KAFKA_BOOTSTRAP_SERVERS|ALLOWED_ORIGINS|DB_HOST)=' "$ENV_LOCAL" > "$TMP_ENV"
+grep -vE '^(RABBITMQ_ADDRESSES|KAFKA_BOOTSTRAP_SERVERS|ALLOWED_ORIGINS|DB_HOST|API_GATEWAY_HOST)=' "$ENV_LOCAL" > "$TMP_ENV"
 [ -n "$DB_HOST_RDS" ] || grep -E '^DB_HOST=' "$ENV_LOCAL" >> "$TMP_ENV"
 cat >> "$TMP_ENV" <<ENV
 
 # Reescritas por desplegar.sh el $(date '+%Y-%m-%d %H:%M')
 RABBITMQ_ADDRESSES=$BROKER_IP_PRIVADA:5672,$BROKER_IP_PRIVADA:5673
 ${DB_HOST_RDS:+DB_HOST=$DB_HOST_RDS}
+API_GATEWAY_HOST=$GATEWAY_HOST
 # Los tres brokers, no uno: si el cliente solo conoce a kafka1 y ese nodo
 # cae, no tiene por donde entrar al cluster aunque los otros dos sigan
 # vivos. La lista inicial es solo para el primer contacto; despues el
