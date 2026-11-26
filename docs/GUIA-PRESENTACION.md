@@ -9,6 +9,21 @@ lo que hay que decir y lo que hay que mostrar en cada punto.
 > aplicación, **Kafka UI** (`http://localhost:8090`) y la consola de RabbitMQ
 > (`http://localhost:15672`, `guest`/`guest`).
 
+> **Si presentas contra el despliegue de AWS** y no contra el local, las
+> consolas no están publicadas en internet: el security group del broker solo
+> acepta tráfico desde las instancias de aplicación. Se llega por un túnel SSH,
+> que hay que dejar abierto **antes** de empezar, porque tarda unos segundos y
+> no es algo que convenga hacer con el profesor mirando:
+>
+> ```
+> ssh -i <tu-pem> -L 8090:localhost:8090 -L 15672:localhost:15672 -L 15673:localhost:15673 ec2-user@<ip-publica-broker>
+> ```
+>
+> Con el túnel abierto, las URLs son las mismas (`localhost:8090` y
+> `localhost:15672`): lo que cambia es que detrás está el clúster de la nube.
+> Que no estén expuestas **es la respuesta correcta** si preguntan por qué no
+> se entra directo, no una limitación.
+
 ---
 
 ## Cómo se reparten los puntos
@@ -315,6 +330,7 @@ El otro indicador de 15%, y es **puro discurso**. Prepáratelo bien.
 - [ ] `docker compose -f infra/local/docker-compose.yml up -d` — diez contenedores
 - [ ] Los seis microservicios respondiendo en 8080–8086
 - [ ] Frontend en `http://localhost:4200`, sesión de Azure ya iniciada
+- [ ] Si presentas contra AWS: el **túnel SSH** abierto y probado
 - [ ] **Kafka UI** en `http://localhost:8090`, en la pestaña Brokers
 - [ ] Consola de RabbitMQ en `http://localhost:15672`
 - [ ] Un pedido creado de antes, para que los reportes no estén vacíos

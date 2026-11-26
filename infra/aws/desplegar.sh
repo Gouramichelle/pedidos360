@@ -81,6 +81,13 @@ ok "cookie de Erlang lista"
 en_broker "cd ~/kafka && sudo KAFKA_ADVERTISED_HOST=$BROKER_IP_PRIVADA docker compose up -d" >/dev/null
 ok "Kafka y Zookeeper arriba"
 
+# Kafka UI va en su propio compose, asi que el `up -d` de arriba no la toca:
+# hay que nombrarla aparte. Se levanta igual que la consola de RabbitMQ, y por
+# la misma razon: la demo necesita poder mostrar el estado del cluster, no solo
+# afirmarlo. Tampoco se expone a internet, se entra por tunel SSH.
+en_broker "cd ~/kafka && sudo docker compose -f docker-compose.kafka-ui.yml up -d" >/dev/null 2>&1
+ok "Kafka UI arriba (puerto 8090, por tunel)"
+
 en_broker "cd ~/mq && sudo docker compose up -d" >/dev/null
 info "esperando a que los dos nodos de RabbitMQ se agrupen..."
 en_broker "sudo docker exec mq-rabbit1-1 rabbitmqctl await_startup --timeout 180" >/dev/null
@@ -169,7 +176,7 @@ Falta actualizar lo que depende de la IP publica nueva:
 
 Para abrir las consolas de RabbitMQ desde el navegador:
 
-  ssh -i $PEM -L 15672:localhost:15672 -L 15673:localhost:15673 ec2-user@$BROKER_IP_PUBLICA
+  ssh -i $PEM -L 15672:localhost:15672 -L 15673:localhost:15673 -L 8090:localhost:8090 ec2-user@$BROKER_IP_PUBLICA
 
 Verificar que todo responde:
 
