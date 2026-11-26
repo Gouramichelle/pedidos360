@@ -101,13 +101,33 @@ rsync -az -e "$SSH_CMD" \
 ok "codigo copiado"
 
 # El .env local aporta los secretos; aca solo se reescriben las IPs de la sesion.
+# El endpoint de RDS lleva un identificador que AWS genera al crear la base,
+# distinto en cada cuenta y en cada recreacion. Escribirlo a mano en el .env
+# condena el despliegue a funcionar solo en la cuenta donde se escribio, asi
+# que se consulta aqui y se pisa lo que hubiera.
+DB_HOST_RDS="$(aws rds describe-db-instances --region "$REGION" \
+  --db-instance-identifier "${ID_DB:-pedidos360-db}" \
+  --query 'DBInstances[0].Endpoint.Address' --output text 2>/dev/null \
+  | grep -v '^None$' || true)"
+if [ -n "$DB_HOST_RDS" ]; then
+  ok "base de datos: $DB_HOST_RDS"
+else
+  aviso "No pude resolver el endpoint de RDS; se usa el DB_HOST del .env local."
+fi
+
 TMP_ENV="$(mktemp)"
-grep -vE '^(RABBITMQ_ADDRESSES|KAFKA_BOOTSTRAP_SERVERS|ALLOWED_ORIGINS)=' "$ENV_LOCAL" > "$TMP_ENV"
+grep -vE '^(RABBITMQ_ADDRESSES|KAFKA_BOOTSTRAP_SERVERS|ALLOWED_ORIGINS|DB_HOST)=' "$ENV_LOCAL" > "$TMP_ENV"
+[ -n "$DB_HOST_RDS" ] || grep -E '^DB_HOST=' "$ENV_LOCAL" >> "$TMP_ENV"
 cat >> "$TMP_ENV" <<ENV
 
 # Reescritas por desplegar.sh el $(date '+%Y-%m-%d %H:%M')
 RABBITMQ_ADDRESSES=$BROKER_IP_PRIVADA:5672,$BROKER_IP_PRIVADA:5673
-KAFKA_BOOTSTRAP_SERVERS=$BROKER_IP_PRIVADA:9092
+${DB_HOST_RDS:+DB_HOST=$DB_HOST_RDS}
+# Los tres brokers, no uno: si el cliente solo conoce a kafka1 y ese nodo
+# cae, no tiene por donde entrar al cluster aunque los otros dos sigan
+# vivos. La lista inicial es solo para el primer contacto; despues el
+# cliente descubre la topologia completa por si mismo.
+KAFKA_BOOTSTRAP_SERVERS=$BROKER_IP_PRIVADA:9092,$BROKER_IP_PRIVADA:9093,$BROKER_IP_PRIVADA:9094
 # Un unico origen: el del frontend desplegado. Sin localhost, que en
 # produccion permitiria que cualquier pagina local llame a esta API.
 ALLOWED_ORIGINS=https://$APPS_IP_PUBLICA:8085

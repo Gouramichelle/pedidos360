@@ -23,5 +23,17 @@ curl -fSL "https://github.com/docker/buildx/releases/download/${VER}/buildx-${VE
   -o /usr/local/lib/docker/cli-plugins/docker-buildx
 chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx
 
+# Espacio de intercambio. El broker corre tres Zookeeper, tres Kafka y dos
+# RabbitMQ en 4 GB: el calculo da justo, y sin swap cualquier pico momentaneo
+# durante el arranque hace que el kernel mate un contenedor. Esto no sustituye
+# a dimensionar bien los heaps, es la red debajo del trapecio.
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 # Marca para que desplegar.sh sepa que la instancia termino de prepararse.
 touch /home/ec2-user/.docker-listo

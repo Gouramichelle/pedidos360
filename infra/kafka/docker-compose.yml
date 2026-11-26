@@ -32,7 +32,10 @@ x-zookeeper-comun: &zookeeper-comun
     ZOOKEEPER_INIT_LIMIT: 10
     ZOOKEEPER_SYNC_LIMIT: 5
     ZOOKEEPER_SERVERS: zookeeper1:2888:3888;zookeeper2:2888:3888;zookeeper3:2888:3888
-    KAFKA_HEAP_OPTS: -Xmx256m -Xms256m
+    # 192m por nodo: con tres Zookeeper, tres Kafka y dos RabbitMQ en una
+    # sola t3.medium de 4 GB, la suma de los heaps es lo que decide si el
+    # cluster arranca o si el kernel empieza a matar contenedores.
+    KAFKA_HEAP_OPTS: -Xmx192m -Xms192m
 
 x-kafka-comun: &kafka-comun
   image: confluentinc/cp-kafka:7.6.1
@@ -52,7 +55,9 @@ x-kafka-comun: &kafka-comun
     # Los topicos los declaran los propios microservicios al arrancar, con sus
     # particiones y su politica de retencion. Nada se crea por accidente.
     KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
-    KAFKA_HEAP_OPTS: -Xmx512m -Xms512m
+    # Ver la nota del heap de Zookeeper: el presupuesto de memoria de la
+    # instancia es el limite real. 384m sobra para el volumen de la demo.
+    KAFKA_HEAP_OPTS: -Xmx384m -Xms384m
 
 services:
   zookeeper1:

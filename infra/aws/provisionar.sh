@@ -71,10 +71,10 @@ ok "$SG_APPS: 8080-8086 desde internet"
 
 # El broker solo acepta trafico desde las apps, nunca desde internet.
 # Zookeeper no necesita regla: Kafka lo alcanza por la red interna de Docker.
-for p in 5672 5673 15672 15673 9092; do
+for p in 5672 5673 15672 15673 9092 9093 9094; do
   regla --group-id "$ID_BROKER" --protocol tcp --port "$p" --source-group "$ID_APPS"
 done
-ok "$SG_BROKER: 5672, 5673, 15672, 15673 y 9092 desde $SG_APPS"
+ok "$SG_BROKER: 5672, 5673, 15672, 15673 y 9092-9094 desde $SG_APPS"
 
 ID_RDS="$(id_sg seg-rds)"
 if [ -n "$ID_RDS" ]; then
@@ -95,11 +95,27 @@ AMI="$(aws ssm get-parameter --region "$REGION" \
   --query 'Parameter.Value' --output text)"
 info "AMI Amazon Linux 2023: $AMI"
 
+# No basta con que la subred sea publica: el tipo de instancia tiene que
+# existir en SU zona de disponibilidad. No todas las zonas ofrecen todos los
+# tipos, y us-east-1e en particular no ofrece t3.medium, asi que tomar la
+# primera subred que aparezca falla una de cada tantas veces segun en que
+# zona haya caido. Se pregunta primero que zonas sirven y se filtra por ahi.
+ZONAS_OK="$(aws ec2 describe-instance-type-offerings --region "$REGION" \
+  --location-type availability-zone \
+  --filters "Name=instance-type,Values=$TIPO_APPS" \
+  --query 'InstanceTypeOfferings[].Location' --output text)"
+[ -n "$ZONAS_OK" ] || fatal "Ninguna zona de $REGION ofrece $TIPO_APPS."
+info "zonas que ofrecen $TIPO_APPS: $ZONAS_OK"
+
 SUBNET="$(aws ec2 describe-subnets --region "$REGION" \
   --filters "Name=vpc-id,Values=$VPC_ID" "Name=map-public-ip-on-launch,Values=true" \
+            "Name=availability-zone,Values=$(echo "$ZONAS_OK" | tr '\t' ',')" \
   --query 'Subnets[0].SubnetId' --output text)"
-[ "$SUBNET" != "None" ] || fatal "No hay subred publica con asignacion automatica de IP."
-info "subred publica: $SUBNET"
+[ -n "$SUBNET" ] && [ "$SUBNET" != "None" ] \
+  || fatal "No hay subred publica en ninguna zona que ofrezca $TIPO_APPS."
+ZONA="$(aws ec2 describe-subnets --region "$REGION" --subnet-ids "$SUBNET" \
+  --query 'Subnets[0].AvailabilityZone' --output text)"
+info "subred publica: $SUBNET ($ZONA)"
 
 USER_DATA="$(base64 < ./user-data.sh)"
 
@@ -123,7 +139,12 @@ lanzar() {
       --user-data "$USER_DATA" \
       --block-device-mappings 'DeviceName=/dev/xvda,Ebs={VolumeSize=30,VolumeType=gp3}' \
       --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=$nombre}]" \
-      --query 'Instances[0].InstanceId' --output text)"
+      --query 'Instances[0].InstanceId' --output text)" \
+      || fatal "No pude crear $nombre. El mensaje de AWS esta arriba."
+    # run-instances puede fallar y devolver cadena vacia sin estado distinto de
+    # cero segun la version del CLI: sin esta comprobacion el script seguia
+    # adelante con un id vacio y reventaba mucho mas lejos, en el waiter.
+    [ -n "$id" ] || fatal "No pude crear $nombre. El mensaje de AWS esta arriba."
     ok "$nombre creada ($id, $tipo)"
   fi
   echo "$id"
