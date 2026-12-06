@@ -11,7 +11,7 @@
  * rutas relativas, todo vuelve a viajar por el mismo origen y CORS deja de
  * intervenir.
  */
-const API_GATEWAY_URL = 'https://xij6uv5gxb.execute-api.us-east-1.amazonaws.com';
+const API_GATEWAY_URL = 'https://bzmch1tt9k.execute-api.us-east-1.amazonaws.com';
 
 export const environment = {
   production: true,
